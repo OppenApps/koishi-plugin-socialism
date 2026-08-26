@@ -1,13 +1,13 @@
 import { createReadStream } from "node:fs";
 import { resolve } from "node:path";
-import type { } from "@koishijs/plugin-server";
+import type {} from "@koishijs/plugin-server";
 import { type Context, Schema } from "koishi";
-import type { } from "koishi-plugin-cron-fix";
-import type { } from "koishi-plugin-redarchive";
-import type { } from "koishi-plugin-redmusic";
-import type { } from "koishi-plugin-redposter";
-import type { } from "koishi-plugin-redquote";
-import type { JobConfig, SourceConfig, SourceType } from "./types";
+import type {} from "koishi-plugin-cron-fix";
+import type {} from "koishi-plugin-redarchive";
+import type {} from "koishi-plugin-redmusic";
+import type {} from "koishi-plugin-redposter";
+import type {} from "koishi-plugin-redquote";
+import type { JobConfig, SourceConfig, SourceType } from "./types.js";
 
 export const name = "redpropaganda";
 
@@ -135,7 +135,7 @@ export const Config: Schema<Config> = Schema.object({
             cron: Schema.string()
                 .default("0 8 * * *")
                 .pattern(
-                    /^(\*|[0-9]{1,2})(\/(\*|[0-9]{1,2}))? ([1-5]?[0-9](\/[1-5]?[0-9])?|\*)( (\*|[1-5]?[0-9])(\/(\*|[1-5]?[0-9])?)?)( (\*|[1-5]?[0-9])(\/(\*|[1-5]?[0-9])?)?)( (\*|[1-5]?[0-9])(\/(\*|[1-5]?[0-9])?)?)$/
+                    /^(\*|[0-9]{1,2})(\/(\*|[0-9]{1,2}))? ([1-5]?[0-9](\/[1-5]?[0-9])?|\*)( (\*|[1-5]?[0-9])(\/(\*|[1-5]?[0-9])?)?)( (\*|[1-5]?[0-9])(\/(\*|[1-5]?[0-9])?)?)( (\*|[1-5]?[0-9])(\/(\*|[1-5]?[0-9])?)?)$/,
                 )
                 .required()
                 .description("cron 表达式（5 段：分 时 日 月 周）"),
@@ -319,11 +319,13 @@ export function apply(ctx: Context, config: Config) {
             // 未指定则推送所有任务
             const results = [];
             for (let i = 0; i < jobs.length; i++) {
-                const { sent } = await runJob(ctx, jobs[i]);
+                const job = jobs[i];
+                if (!job) continue;
+                const { sent } = await runJob(ctx, job);
                 results.push(
                     session.text(".push-all-result", [
                         i + 1,
-                        jobs[i].cron,
+                        job.cron,
                         sent ? session.text(".push-ok") : session.text(".push-fail"),
                     ]),
                 );

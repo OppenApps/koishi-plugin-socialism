@@ -36,7 +36,8 @@
         "plugin"
     ],
     "scripts": {
-        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redmusic"
+        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redmusic",
+        "typecheck": "tsc --noEmit"
     },
     "peerDependencies": {
         "koishi": "^4.17.5"

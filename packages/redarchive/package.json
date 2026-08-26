@@ -37,15 +37,16 @@
         "archive"
     ],
     "scripts": {
-        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redarchive"
+        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redarchive",
+        "typecheck": "tsc --noEmit"
     },
     "peerDependencies": {
         "koishi": "^4.17.5"
     },
     "dependencies": {
         "cheerio": "^1.0.0",
-        "domhandler": "^5.0.3",
-        "iconv-lite": "^0.6.3"
+        "domhandler": "^6.0.1",
+        "iconv-lite": "^0.7.3"
     },
     "koishi": {
         "descrs": "Descarga archivos de la Biblioteca Marxista China",

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import AdmZip from "adm-zip";
 import type { Context } from "koishi";
 import { Logger } from "koishi";
-import type { SongEntry } from "./types";
+import type { SongEntry } from "./types.js";
 
 const logger = new Logger("redmusic");
 

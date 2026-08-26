@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { Logger } from "koishi";
-import type { PosterEntry, PosterFilter, PosterIndex, ThemeEntry } from "./types";
+import type { PosterEntry, PosterFilter, PosterIndex, ThemeEntry } from "./types.js";
 
 const logger = new Logger("redposter");
 

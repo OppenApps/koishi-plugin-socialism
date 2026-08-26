@@ -1,6 +1,6 @@
 import type { Context } from "koishi";
-import { exactPick, isAssetsReady, listSongs, randomPick } from "./core";
-import type { SongFilter } from "./types";
+import { exactPick, isAssetsReady, listSongs, randomPick } from "./core.js";
+import type { SongFilter } from "./types.js";
 
 export interface ListenConfig {
     /** 点歌冷却时间（秒） */
@@ -104,6 +104,7 @@ export function registerListenCommands(
             }
             parts.push(result.audio);
             await session.send(parts.join("\n"));
+            return;
         });
 
     // ── 红歌列表 ────────────────────────────────────────

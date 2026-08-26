@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { h, Logger } from "koishi";
-import type { RandomOutcome, SongEntry, SongFilter } from "./types";
+import type { RandomOutcome, SongEntry, SongFilter } from "./types.js";
 
 const logger = new Logger("redmusic");
 
@@ -116,6 +116,7 @@ export function randomPick(probability: number, filter?: SongFilter): RandomOutc
     if (Math.random() >= p) return { hit: false };
 
     const entry = pool[Math.floor(Math.random() * pool.length)];
+    if (!entry) return { hit: false };
     const audio = buildAudioElement(entry);
     if (!audio) return { hit: false };
 
@@ -134,6 +135,7 @@ export function exactPick(filter: SongFilter): { entry: SongEntry; audio: string
     }
 
     const entry = pool[Math.floor(Math.random() * pool.length)];
+    if (!entry) return null;
     const audio = buildAudioElement(entry);
     if (!audio) return null;
 

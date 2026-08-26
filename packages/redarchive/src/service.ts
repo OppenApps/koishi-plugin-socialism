@@ -1,10 +1,10 @@
 import type { Context, Session } from "koishi";
 import { Logger, Service } from "koishi";
-import { readCache, writeCache } from "./cache";
-import { Crawler } from "./crawler";
-import { extractMarkdown } from "./extract";
-import type { CategoryItem, Config, DocumentItem } from "./types";
-import { httpGet, isHtmlPage } from "./utils";
+import { readCache, writeCache } from "./cache.js";
+import { Crawler } from "./crawler.js";
+import { extractMarkdown } from "./extract.js";
+import type { CategoryItem, Config, DocumentItem } from "./types.js";
+import { httpGet, isHtmlPage } from "./utils.js";
 
 const logger = new Logger("redarchive");
 

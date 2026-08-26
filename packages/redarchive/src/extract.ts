@@ -193,7 +193,9 @@ export function extractMarkdown(html: string): string {
         .filter((p) => !TRAILER_RE.test(p));
 
     // 去掉开头的孤立导航链接文本（若清洗后首个段落仍是导航，直接丢弃）
-    while (cleaned.length && cleaned[0].length <= 20 && HEADER_LINK_RE.test(cleaned[0])) {
+    while (cleaned.length) {
+        const head = cleaned[0];
+        if (!head || head.length > 20 || !HEADER_LINK_RE.test(head)) break;
         cleaned.shift();
     }
 

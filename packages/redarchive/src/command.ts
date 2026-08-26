@@ -1,8 +1,8 @@
 import type { Context, Session } from "koishi";
 import { Logger } from "koishi";
-import { Crawler } from "./crawler";
-import type { Config } from "./types";
-import { sendAsset } from "./utils";
+import { Crawler } from "./crawler.js";
+import type { Config } from "./types.js";
+import { sendAsset } from "./utils.js";
 
 const logger = new Logger("redarchive");
 
@@ -32,7 +32,7 @@ function pickOption<T extends Pageable>(input: string, options: T[]): T | null {
     const text = input.trim();
     if (!text) return null;
     const idx = parseInt(text, 10) - 1;
-    if (!Number.isNaN(idx) && idx >= 0 && idx < options.length) return options[idx];
+    if (!Number.isNaN(idx) && idx >= 0 && idx < options.length) return options[idx] ?? null;
     const kw = text.toLowerCase();
     return (
         options.find(
@@ -169,6 +169,7 @@ export function registerCommand(ctx: Context, config: Config): void {
             } finally {
                 activeChannels.delete(channelId);
             }
+            return;
         });
 
     // ── 随机段落 ──────────────────────────────────
@@ -204,5 +205,6 @@ export function registerCommand(ctx: Context, config: Config): void {
             } finally {
                 activeChannels.delete(channelId);
             }
+            return;
         });
 }

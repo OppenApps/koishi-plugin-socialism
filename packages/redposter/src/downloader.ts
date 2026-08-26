@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Context } from "koishi";
 import { h, Logger } from "koishi";
-import { loadIndex } from "./catalog";
-import type { PosterEntry } from "./types";
+import { loadIndex } from "./catalog.js";
+import type { PosterEntry } from "./types.js";
 
 const logger = new Logger("redposter");
 

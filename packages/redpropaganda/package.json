@@ -38,13 +38,15 @@
         "slogan"
     ],
     "scripts": {
-        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redpropaganda"
+        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redpropaganda",
+        "typecheck": "tsc --noEmit"
     },
     "peerDependencies": {
         "koishi": "^4.17.5",
         "koishi-plugin-cron-fix": "^0.1.0"
     },
     "devDependencies": {
+        "@koishijs/plugin-server": "^3.2.9",
         "koishi-plugin-redarchive": "workspace:*",
         "koishi-plugin-redmusic": "workspace:*",
         "koishi-plugin-redposter": "workspace:*",

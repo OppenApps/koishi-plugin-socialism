@@ -1,9 +1,9 @@
 import * as cheerio from "cheerio";
 import type { AnyNode } from "domhandler";
 import { Logger } from "koishi";
-import { readCache, writeCache } from "./cache";
-import type { CategoryItem, CrawlConfig, DocumentItem } from "./types";
-import { cleanTitle, httpGet, isDirectFile, isHtmlPage, resolveUrl } from "./utils";
+import { readCache, writeCache } from "./cache.js";
+import type { CategoryItem, CrawlConfig, DocumentItem } from "./types.js";
+import { cleanTitle, httpGet, isDirectFile, isHtmlPage, resolveUrl } from "./utils.js";
 
 const logger = new Logger("redarchive");
 
@@ -98,7 +98,11 @@ function parseDocuments(categoryUrl: string, html: string): DocumentItem[] {
 // ── Crawler 对外 API ──────────────────────
 
 export class Crawler {
-    constructor(private config: CrawlConfig) {}
+    private readonly config: CrawlConfig;
+
+    constructor(config: CrawlConfig) {
+        this.config = config;
+    }
 
     /** 获取分类列表（带缓存） */
     async listCategories(): Promise<CategoryItem[]> {

@@ -1,7 +1,13 @@
 import type { Context, Session } from "koishi";
 import { Schema, Service } from "koishi";
-import { countByAuthor, filterQuotes, listAuthors, loadIndex, setSensitiveFilter } from "./catalog";
-import type { AuthorEntry, QuoteEntry, QuoteFilter } from "./types";
+import {
+    countByAuthor,
+    filterQuotes,
+    listAuthors,
+    loadIndex,
+    setSensitiveFilter,
+} from "./catalog.js";
+import type { AuthorEntry, QuoteEntry, QuoteFilter } from "./types.js";
 
 export const name = "redquote";
 
@@ -167,7 +173,8 @@ export class RedquoteService extends Service {
             const i = Math.floor(Math.random() * pool.length);
             if (used.has(i)) continue;
             used.add(i);
-            result.push(pool[i]);
+            const item = pool[i];
+            if (item) result.push(item);
         }
         return result;
     }
@@ -226,7 +233,7 @@ export function apply(ctx: Context, config: Config) {
             .alias("红语录")
             .usage(
                 "直接输入「红色语录」随机一条；输入「红色语录 毛泽东」按作者；" +
-                "输入「红色语录 3」取 3 条；支持「红色语录 毛泽东 2」组合",
+                    "输入「红色语录 3」取 3 条；支持「红色语录 毛泽东 2」组合",
             )
             .example("红色语录")
             .example("红色语录 毛泽东")
@@ -245,7 +252,9 @@ export function apply(ctx: Context, config: Config) {
                 }
                 if (count) n = count;
 
-                const filter: QuoteFilter | undefined = authorName ? { author: authorName } : undefined;
+                const filter: QuoteFilter | undefined = authorName
+                    ? { author: authorName }
+                    : undefined;
                 const pool = ctx.redquote.list(filter);
                 if (!pool.length) {
                     return authorName

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { Logger } from "koishi";
-import type { AuthorEntry, QuoteEntry, QuoteFilter, QuoteIndex } from "./types";
+import type { AuthorEntry, QuoteEntry, QuoteFilter, QuoteIndex } from "./types.js";
 
 const logger = new Logger("redquote");
 

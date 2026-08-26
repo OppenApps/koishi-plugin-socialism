@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import iconv from "iconv-lite";
 import type { Session } from "koishi";
 import { h } from "koishi";
-import { extractMarkdown } from "./extract";
+import { extractMarkdown } from "./extract.js";
 
 // ── HTTP 抓取 ────────────────────────────────
 

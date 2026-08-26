@@ -1,6 +1,12 @@
 import type { Context, Session } from "koishi";
 import { Schema, Service } from "koishi";
-import { countByTheme, filterPosters, listThemes, loadIndex, setSensitiveFilter } from "./catalog";
+import {
+    countByTheme,
+    filterPosters,
+    listThemes,
+    loadIndex,
+    setSensitiveFilter,
+} from "./catalog.js";
 import {
     buildImageElement,
     clearCache,
@@ -8,8 +14,8 @@ import {
     getCacheDir,
     isCacheReady,
     setCacheDir,
-} from "./downloader";
-import type { PosterEntry, PosterFilter, RandomOutcome, ThemeEntry } from "./types";
+} from "./downloader.js";
+import type { PosterEntry, PosterFilter, RandomOutcome, ThemeEntry } from "./types.js";
 
 export const name = "redposter";
 
@@ -176,6 +182,7 @@ export class RedPosterService extends Service {
             return { hit: false };
         }
         const entry = pool[Math.floor(Math.random() * pool.length)];
+        if (!entry) return { hit: false };
         const filePath = await ensureImage(this.ctx, entry);
         if (!filePath) return { hit: false };
         const image = buildImageElement(filePath);
@@ -246,7 +253,7 @@ export function apply(ctx: Context, config: Config) {
             .alias("红海报")
             .usage(
                 "直接输入「红色海报」随机发送一张；输入「红色海报 大跃进」按主题筛选；" +
-                "支持中文别名与英文关键词，也支持年份（如 1958）",
+                    "支持中文别名与英文关键词，也支持年份（如 1958）",
             )
             .example("红色海报")
             .example("红色海报 大跃进")
@@ -287,6 +294,7 @@ export function apply(ctx: Context, config: Config) {
                 }
                 parts.push(result.image);
                 await session.send(parts.join("\n"));
+                return;
             });
 
         // ── 红色海报列表 ──────────────────────────────────

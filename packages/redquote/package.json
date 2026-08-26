@@ -39,7 +39,8 @@
         "crawler"
     ],
     "scripts": {
-        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redquote"
+        "build": "pnpm --dir ../.. exec tsdown -W -F koishi-plugin-redquote",
+        "typecheck": "tsc --noEmit"
     },
     "peerDependencies": {
         "koishi": "^4.17.5"
