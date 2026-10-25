@@ -1,6 +1,6 @@
 {
     "name": "koishi-plugin-redquote",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "contributors": [
         "Oppenheymu <oppenheymu@gmail.com>"
     ],
@@ -24,10 +24,10 @@
     "publishConfig": {
         "access": "public"
     },
-    "homepage": "https://github.com/Oppenheymu/koishi-plugin-socialism/tree/main/packages/redquote",
+    "homepage": "https://github.com/OppenApps/koishi-plugin-socialism/tree/main/packages/redquote",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/Oppenheymu/koishi-plugin-socialism.git",
+        "url": "git+https://github.com/OppenApps/koishi-plugin-socialism.git",
         "directory": "packages/redquote"
     },
     "keywords": [

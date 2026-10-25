@@ -1,0 +1,257 @@
+# 发布流水线（npm OIDC 可信发布，五包 monorepo）
+#
+# 形态：detect → prepare → publish 三 job（骨架与 Adapter-Koishi 同款，差异在多包）。
+#
+# 本仓是 pnpm workspace 五包（redarchive / redmusic / redposter / redpropaganda /
+# redquote），版本号在本地 `pnpm version-packages` 消费 changeset 后随提交进 main
+# （changelog: false，消费只改版本字段）。要不要发只取决于 registry 上有没有各包
+# package.json 里的版本：任一包未发布 → 构建全部 → 逐包发布（已发布的自动跳过，
+# 重跑天然幂等）。
+#
+#   detect   查 registry：任一包版本未发布 → publish=true（约 30 秒）
+#   prepare  install → 构建（root tsdown -W）→ check → test → 打包 artifact
+#            （contents: read，**无** id-token）
+#   publish  解包 artifact → 改写 workspace 协议 → 逐包 npm publish
+#            （id-token: write + environment 审批，**无** contents 写权限）
+#
+# publish 前必须把 redpropaganda devDependencies 里指向四兄弟包的 workspace:*
+# 改写为真实版本号：npm publish 不改写 workspace 协议，带出去的 manifest 会让
+# 下游安装直接解析失败。改写脚本内联在本文件里而不是放仓库脚本——publish job
+# 不执行仓库内代码，这是「构建期代码不得与 OIDC token 同处一个 job」的延伸。
+# 改写只发生在 CI 工作区副本上，不回写 git。
+#
+# 为什么 publish 用 npm 而不是 pnpm publish：OIDC 换 token 的实现随 npm ≥ 11.5.1
+# 的 CLI 走，npm 是确定性路径；workspace 协议改写已由内联脚本完成。
+#
+# npm 版本：OIDC 需 npm ≥ 11.5.1，runner 自带版本随镜像漂移，故在 publish 显式
+# 升级到 11；runner 的 npm 装在系统级 prefix（/usr/local，属 root），直接
+# npm install -g 会 EACCES，装进用户级 prefix 再前置 PATH（安装与写 PATH 必须
+# 同一步，GITHUB_PATH 只对后续步骤生效）。
+#
+# 前置（仓库设置，非代码）：
+#   1. Settings → Environments 建 `release` 并勾 Required reviewers；
+#      Deployment branches 限制为 main。名字必须与 npm 信任配置的 environment
+#      claim 严格同名，否则 OIDC 不认。
+#   2. npm 侧信任配置（逐包，五条 claim 除包名外完全一致；注意仓库已迁移到
+#      OppenApps 组织，claim 用规范名）：
+#        foreach ($n in @('koishi-plugin-redarchive','koishi-plugin-redmusic',
+#                         'koishi-plugin-redposter','koishi-plugin-redpropaganda',
+#                         'koishi-plugin-redquote')) {
+#          npm trust github $n --file release.yml `
+#            --repo OppenApps/koishi-plugin-socialism --environment release `
+#            --allow-publish --yes
+#        }
+#      新建后 2 天内必须完成首次发布，否则失效且不可编辑（只能 revoke 重建）。
+#   3. 各包 package.json 的 repository.url 必须指向本仓（provenance 会校验），
+#      否则 registry 回 422 "Failed to validate repository information"。
+#
+# 排障：publish 报 ENEEDAUTH 不代表没登录——OIDC 换 token 失败时 npm 只写
+# verbose 日志然后静默退回无凭证发布。发布步骤已开 NPM_CONFIG_LOGLEVEL=verbose，
+# 日志里看 `POST .../oidc/token/exchange/package/<包名>`：404 = 该包没有匹配的
+# 信任配置（没配 / claim 不符 / 已过期）。
+
+name: Release
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+# 严禁并发：两个运行同时发布同一版本会互相撞车
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    detect:
+        name: detect（registry 比对）
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        outputs:
+            publish: ${{ steps.check.outputs.publish }}
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            # 不依赖仓库内脚本，直接问 registry：npm view <包>@<版本> 命中 = 已
+            # 发布；E404 = 未发布；其它错误（网络/鉴权）必须显式失败，不能当成
+            # 「未发布」去重发。
+            - id: check
+              name: 五包版本是否都已发布
+              run: |
+                  set -euo pipefail
+                  publish=false
+                  for manifest in packages/*/package.json; do
+                      pkg=$(node -p "require('./$manifest').name")
+                      version=$(node -p "require('./$manifest').version")
+                      if npm view "$pkg@$version" version >/dev/null 2>"$RUNNER_TEMP/npm-view.log"; then
+                          echo "[release] $pkg@$version 已在 registry，跳过"
+                      elif grep -q "E404" "$RUNNER_TEMP/npm-view.log"; then
+                          echo "[release] $pkg@$version 未发布，进入构建与发布"
+                          publish=true
+                      else
+                          echo "[release] registry 查询失败（非 404，疑似网络/鉴权），中止：" >&2
+                          cat "$RUNNER_TEMP/npm-view.log" >&2
+                          exit 1
+                      fi
+                  done
+                  echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+    prepare:
+        name: prepare（构建 / check / test）
+        needs: detect
+        if: needs.detect.outputs.publish == 'true'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        permissions:
+            contents: read # 本 job 不写仓库，发布权只在 publish 的 id-token
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: pnpm/action-setup@v6
+              with:
+                  version: 10.33.0
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: 安装依赖（frozen-lockfile 锁死供应链）
+              run: pnpm install --frozen-lockfile
+
+            # root 的 tsdown -W 一遍构建五个包。build 前置于 check：redpropaganda
+            # 的 typecheck 依赖兄弟包 lib/*.d.ts（exports 的 types 条件），必须
+            # 先构建。
+            - name: 构建（tsdown -W 全工作区）
+              run: pnpm build
+
+            - name: biome + tsc
+              run: pnpm check
+
+            - name: 单测（如有）
+              run: pnpm test
+
+            # 打包给 publish job；node_modules 与 .git 都不需要
+            - name: 打包工作区
+              run: tar --exclude=./node_modules --exclude=./.git -czf "$RUNNER_TEMP/release-workspace.tgz" .
+
+            # retention 必须长于「等人工审批」这段不可控时长（30 天 = 仓库默认）
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: release-workspace
+                  path: ${{ runner.temp }}/release-workspace.tgz
+                  retention-days: 30
+
+    publish:
+        name: publish（OIDC 发包，需 environment 审批）
+        needs: [detect, prepare]
+        if: needs.detect.outputs.publish == 'true' && needs.prepare.result == 'success'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        # 与 npm 信任配置的 environment claim 同名；required reviewers 在这里生效。
+        # 这是「合并 ≠ 上线」的唯一结构性保证。用对象形式避开编辑器 schema 误报。
+        environment:
+            name: release
+        permissions:
+            contents: read
+            id-token: write # OIDC：换包级短时 token + 自动 provenance
+        steps:
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            # runner 的 npm 属 root：装进用户级 prefix 再前置 PATH。
+            - name: 升级 npm（OIDC 发布需 npm ≥ 11.5.1）
+              run: |
+                  npm install -g npm@11 --prefix "$HOME/.npm-global"
+                  echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
+            - name: 确认 npm 版本
+              run: npm --version
+
+            - uses: actions/download-artifact@v8
+              with:
+                  name: release-workspace
+                  path: ${{ runner.temp }}
+
+            - name: 解包到工作区
+              run: |
+                  mkdir -p "$GITHUB_WORKSPACE"
+                  tar -xzf "$RUNNER_TEMP/release-workspace.tgz" -C "$GITHUB_WORKSPACE"
+
+            # 不跑 pnpm install：npm publish 不需要 node_modules，且 install 是
+            # 构建期代码执行入口，不该出现在持 OIDC token 的 job 里。
+            - name: 改写 workspace 协议为真实版本
+              run: |
+                  node <<'EOF'
+                  const fs = require("node:fs");
+                  const path = require("node:path");
+                  const root = process.cwd();
+                  const sections = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+                  const dirs = fs.readdirSync(path.join(root, "packages"), { withFileTypes: true })
+                      .filter((entry) => entry.isDirectory())
+                      .map((entry) => path.join(root, "packages", entry.name));
+                  const versions = new Map();
+                  for (const dir of dirs) {
+                      const manifest = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+                      versions.set(manifest.name, manifest.version);
+                  }
+                  for (const dir of dirs) {
+                      const file = path.join(dir, "package.json");
+                      const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+                      let changed = false;
+                      for (const section of sections) {
+                          const deps = manifest[section];
+                          if (!deps) continue;
+                          for (const [name, range] of Object.entries(deps)) {
+                              if (typeof range !== "string" || !range.startsWith("workspace:")) continue;
+                              const real = versions.get(name);
+                              if (!real) throw new Error(`workspace 依赖 ${name} 不在本工作区，无法改写`);
+                              const spec = range.slice("workspace:".length);
+                              deps[name] = spec === "*" ? real : spec + real;
+                              changed = true;
+                          }
+                      }
+                      if (changed) {
+                          fs.writeFileSync(file, `${JSON.stringify(manifest, null, 4)}\n`);
+                          console.log(`[release] ${manifest.name}: workspace 协议已改写`);
+                      }
+                  }
+                  // 终局断言：任何依赖段不得残留 workspace: 协议
+                  for (const dir of dirs) {
+                      const manifest = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+                      for (const section of sections) {
+                          for (const [name, range] of Object.entries(manifest[section] ?? {})) {
+                              if (typeof range === "string" && range.startsWith("workspace:")) {
+                                  throw new Error(`${manifest.name} 的 ${section}.${name} 仍为 ${range}`);
+                              }
+                          }
+                      }
+                  }
+                  console.log("[release] workspace 协议改写完成，无残留");
+                  EOF
+
+            - name: 逐包发布
+              working-directory: ${{ github.workspace }}
+              env:
+                  NPM_CONFIG_LOGLEVEL: verbose
+              run: |
+                  set -euo pipefail
+                  for dir in packages/*; do
+                      pkg=$(node -p "require('./$dir/package.json').name")
+                      version=$(node -p "require('./$dir/package.json').version")
+                      if npm view "$pkg@$version" version >/dev/null 2>"$RUNNER_TEMP/npm-view.log"; then
+                          echo "[release] $pkg@$version 已发布，跳过"
+                          continue
+                      fi
+                      grep -q "E404" "$RUNNER_TEMP/npm-view.log" || { echo "[release] registry 查询失败，中止" >&2; cat "$RUNNER_TEMP/npm-view.log" >&2; exit 1; }
+                      echo "[release] 发布 $pkg@$version"
+                      (cd "$dir" && npm publish --access public)
+                  done

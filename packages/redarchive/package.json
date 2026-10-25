@@ -1,6 +1,6 @@
 {
     "name": "koishi-plugin-redarchive",
-    "version": "3.3.2",
+    "version": "3.3.3",
     "contributors": [
         "Oppenheymu <oppenheymu@gmail.com>"
     ],
@@ -23,10 +23,10 @@
     "publishConfig": {
         "access": "public"
     },
-    "homepage": "https://github.com/Oppenheymu/koishi-plugin-socialism/tree/main/packages/redarchive",
+    "homepage": "https://github.com/OppenApps/koishi-plugin-socialism/tree/main/packages/redarchive",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/Oppenheymu/koishi-plugin-socialism.git",
+        "url": "git+https://github.com/OppenApps/koishi-plugin-socialism.git",
         "directory": "packages/redarchive"
     },
     "keywords": [
