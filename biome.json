@@ -7,22 +7,16 @@
     },
     "files": {
         "ignoreUnknown": false,
-        "includes": ["**", "!**/assets"]
+        "includes": [
+            "**",
+            "!**/assets"
+        ]
     },
     "formatter": {
         "enabled": true,
         "indentStyle": "space",
         "indentWidth": 4,
         "lineWidth": 100
-    },
-    "linter": {
-        "enabled": true,
-        "rules": {
-            "recommended": true,
-            "nursery": {
-                "noFloatingPromises": "error"
-            }
-        }
     },
     "javascript": {
         "formatter": {
