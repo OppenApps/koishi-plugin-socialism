@@ -2,9 +2,9 @@
 
 [![npm](https://img.shields.io/npm/v/koishi-plugin-redmusic?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-redmusic)
 
-收集了一些红歌，注入到 `ctx` 供其它插件使用。所有歌曲均已获得"小市民红球"授权。
+收集了 58 首无版权顾虑的红歌与革命历史歌曲，注入到 `ctx` 供其它插件使用。全部音频均精选自 Wikimedia Commons（Public Domain / CC0 / CC-BY 自由授权），并经 `ffmpeg` 全量解码校验。
 
-> **音频托管说明**：约 110MB 的音频资源不随 npm 包发布，而是托管在 [GitHub Release](https://github.com/Oppenheymu/koishi-plugin-socialism/releases/tag/redmusic-assets-v1) 上。插件首次启动时会自动下载到本地缓存目录（`<koishi数据目录>/data/redseries/redmusic/`），下载完成前点歌指令暂不可用，`红歌列表` 可正常使用。
+> **音频托管说明**：约 101MB 的音频资源不随 npm 包发布，而是托管在 [GitHub Release](https://github.com/Oppenheymu/koishi-plugin-socialism/releases/tag/redmusic-assets-v2) 上。插件首次启动时会自动下载到本地缓存目录（`<koishi数据目录>/data/redseries/redmusic/`），下载完成前点歌指令暂不可用，`红歌列表` 可正常使用。
 
 ## 指令
 
@@ -26,7 +26,7 @@
 
 ### 可用标签
 
-纯曲、中版、交响乐、电音、军乐、器乐、稀有版、阅兵版、TNO版、单曲版、波兰、罗马尼亚语
+纯曲、合唱、交响乐、军乐、器乐、电音、历史录音、国际歌、苏联、中国、英国、意大利、波兰、民主德国、法国、西班牙、中文、俄语、法语、德语、英语等
 
 ## 配置项
 
@@ -34,13 +34,13 @@
 | --- | --- | --- | --- |
 | `cooldown` | number | 30 | 点歌冷却时间（秒） |
 | `showName` | boolean | true | 是否在语音前显示歌名和标签 |
-| `autoDownload` | boolean | true | 插件启动时自动下载音频资源（约 110MB）。关闭后需手动执行「红歌重载」 |
+| `autoDownload` | boolean | true | 插件启动时自动下载音频资源（约 101MB）。关闭后需手动执行「红歌重载」 |
 
 ## 缓存目录
 
 音频文件下载并解压到 `<koishi数据目录>/data/redseries/redmusic/`，包含：
 
-- 69 个 `.ogg` 音频文件
+- 58 个 `.ogg` 音频文件
 - `.ready` 标记文件（记录歌曲数量和下载时间）
 
 若缓存损坏，删除该目录后执行 `红歌重载` 即可重新下载。
@@ -84,6 +84,6 @@ const songs = ctx.redmusic.list({ tags: ['交响乐'] })
 await ctx.redmusic.send(session, 1, { name: '喀秋莎' })
 ```
 
-## 致谢
+## 版权与致谢
 
-所有歌曲资源来自 **小市民红球**，已获授权使用。
+全部音频资源精选自 [Wikimedia Commons](https://commons.wikimedia.org/)，采用 Public Domain / CC0 / CC-BY 等自由授权协议。完整曲目溯源与协议列表见 [assets/attribution.json](./assets/attribution.json)。

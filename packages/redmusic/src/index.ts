@@ -48,8 +48,8 @@ export const usage = `
   <div style="border-radius: 10px; border: 1px solid #ddd; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
     <h2 style="margin-top: 0; color: #4a6ee0;">📖 使用说明</h2>
     <p>✨ 插件是我 vibe 的</p>
-    <p>🎵 所有歌曲均已获得 <strong>"小市民红球"</strong> 授权</p>
-    <p>📦 音频资源（约 110MB）在插件首次启动时从 GitHub Release 自动下载到本地缓存，不随包发布。若下载失败可执行「红歌重载」指令重试。</p>
+    <p>🎵 全部音频均精选自 Wikimedia Commons（Public Domain / CC0 / CC-BY 自由授权），无版权顾虑</p>
+    <p>📦 音频资源（约 101MB）在插件首次启动时从 GitHub Release 自动下载到本地缓存，不随包发布。若下载失败可执行「红歌重载」指令重试。</p>
     <p>🔌 本插件注入 <code>redmusic</code> 服务，可供其他插件通过 <code>ctx.redmusic</code> 调用：</p>
     <ul>
       <li><code>ctx.redmusic.random(概率?, 过滤?)</code> — 按概率随机选取一首，返回音频元素</li>
@@ -67,7 +67,7 @@ export const usage = `
       <li><code>红歌重载</code> — 重新下载音频资源（需 2 级权限）</li>
     </ul>
     <h3 style="color: #e0574a;">🏷️ 标签列表</h3>
-    <p>纯曲、中版、交响乐、电音、军乐、器乐、稀有版、阅兵版、TNO版、单曲版、波兰、罗马尼亚语</p>
+    <p>纯曲、合唱、交响乐、军乐、器乐、电音、历史录音、国际歌、苏联、中国、英国、意大利、波兰、民主德国、法国、西班牙、中文、俄语、法语、德语、英语等</p>
   </div>
 
   <div style="border-radius: 10px; border: 1px solid #ddd; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
@@ -81,8 +81,8 @@ export const usage = `
   <div style="border-radius: 10px; border: 1px solid #ddd; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
     <h2 style="margin-top: 0; color: #4a6ee0;">📖 Usage</h2>
     <p>✨ This plugin was made on a vibe</p>
-    <p>🎵 All songs are licensed from <strong>"小市民红球"</strong></p>
-    <p>📦 Audio assets (~110MB) are auto-downloaded from GitHub Release to the local cache on first startup, not shipped with the package. If the download fails, run <code>红歌重载</code> to retry.</p>
+    <p>🎵 All audio tracks are curated from Wikimedia Commons (Public Domain / CC0 / CC-BY)</p>
+    <p>📦 Audio assets (~101MB) are auto-downloaded from GitHub Release to the local cache on first startup, not shipped with the package. If the download fails, run <code>红歌重载</code> to retry.</p>
     <p>🔌 This plugin injects the <code>redmusic</code> service, callable by other plugins via <code>ctx.redmusic</code>:</p>
     <ul>
       <li><code>ctx.redmusic.random(probability?, filter?)</code> — pick one song by probability, returns an audio element</li>
@@ -100,7 +100,7 @@ export const usage = `
       <li><code>红歌重载</code> — re-download audio assets (requires level 2 permission)</li>
     </ul>
     <h3 style="color: #e0574a;">🏷️ Tags</h3>
-    <p>纯曲、中版、交响乐、电音、军乐、器乐、稀有版、阅兵版、TNO版、单曲版、波兰、罗马尼亚语</p>
+    <p>纯曲、合唱、交响乐、军乐、器乐、电音、历史录音、国际歌、苏联、中国、英国、意大利、波兰、民主德国、法国、西班牙、中文、俄语、法语、德语、英语等</p>
   </div>
 </div>
 
@@ -108,8 +108,8 @@ export const usage = `
   <div style="border-radius: 10px; border: 1px solid #ddd; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
     <h2 style="margin-top: 0; color: #4a6ee0;">📖 Использование</h2>
     <p>✨ Плагин сделан на вайбе</p>
-    <p>🎵 Все песни лицензированы от <strong>"小市民红球"</strong></p>
-    <p>📦 Аудиоресурсы (~110 МБ) автоматически загружаются с GitHub Release в локальный кэш при первом запуске и не входят в пакет. При сбое загрузки выполните команду <code>红歌重载</code> для повторной попытки.</p>
+    <p>🎵 Все аудиозаписи отобраны из Wikimedia Commons (Public Domain / CC0 / CC-BY)</p>
+    <p>📦 Аудиоресурсы (~101 МБ) автоматически загружаются с GitHub Release в локальный кэш при первом запуске и не входят в пакет. При сбое загрузки выполните команду <code>红歌重载</code> для повторной попытки.</p>
     <p>🔌 Плагин внедряет сервис <code>redmusic</code>, доступный другим плагинам через <code>ctx.redmusic</code>:</p>
     <ul>
       <li><code>ctx.redmusic.random(вероятность?, фильтр?)</code> — случайный выбор одной песни по вероятности, возвращает аудиоэлемент</li>
@@ -127,7 +127,7 @@ export const usage = `
       <li><code>红歌重载</code> — повторная загрузка аудиоресурсов (требуется уровень 2)</li>
     </ul>
     <h3 style="color: #e0574a;">🏷️ Теги</h3>
-    <p>纯曲、中版、交响乐、电音、军乐、器乐、稀有版、阅兵版、TNO版、单曲版、波兰、罗马尼亚语</p>
+    <p>纯曲、合唱、交响乐、军乐、器乐、电音、历史录音、国际歌、苏联、中国、英国、意大利、波兰、民主德国、法国、西班牙、中文、俄语、法语、德语、英语等</p>
   </div>
 </div>
 `;
@@ -146,7 +146,7 @@ export const Config: Schema<Config> = Schema.object({
     showName: Schema.boolean().default(true).description("是否在语音前显示歌名和标签"),
     autoDownload: Schema.boolean()
         .default(true)
-        .description("插件启动时自动下载音频资源（约 110MB）。关闭后需手动执行「红歌重载」"),
+        .description("插件启动时自动下载音频资源（约 101MB）。关闭后需手动执行「红歌重载」"),
 });
 
 // ── Service ──────────────────────────────────────────────

@@ -9,11 +9,11 @@ const logger = new Logger("redmusic");
 
 /**
  * 音频资源包的 GitHub Release 下载地址。
- * tag = redmusic-assets-v1，文件 = redmusic-assets.zip
+ * tag = redmusic-assets-v2，文件 = redmusic-assets.zip
  * 仓库 public，无需鉴权。
  */
 export const ASSETS_ZIP_URL =
-    "https://github.com/Oppenheymu/koishi-plugin-socialism/releases/download/redmusic-assets-v1/redmusic-assets.zip";
+    "https://github.com/Oppenheymu/koishi-plugin-socialism/releases/download/redmusic-assets-v2/redmusic-assets.zip";
 
 /**
  * 用来标记"已成功解压完整"的标记文件名。
@@ -79,7 +79,7 @@ export async function downloadAssets(
         // 1) 下载 zip 二进制
         const buffer = await ctx.http.get<Buffer>(ASSETS_ZIP_URL, {
             responseType: "arraybuffer",
-            timeout: 300000, // 5 分钟，110MB 慢网络也够
+            timeout: 300000, // 5 分钟，约 101MB 慢网络也够
         });
         logger.info("下载完成，大小 %d 字节，开始解压…", buffer.byteLength);
 
