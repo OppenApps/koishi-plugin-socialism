@@ -11,15 +11,9 @@
         "target": "ES2025",
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
-        "customConditions": [
-            "development"
-        ],
-        "lib": [
-            "ES2025"
-        ],
-        "types": [
-            "node"
-        ],
+        "customConditions": ["development"],
+        "lib": ["ES2025"],
+        "types": ["node"],
         "strict": true,
         "noImplicitOverride": true,
         "noFallthroughCasesInSwitch": true,

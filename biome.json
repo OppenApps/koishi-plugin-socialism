@@ -7,10 +7,7 @@
     },
     "files": {
         "ignoreUnknown": false,
-        "includes": [
-            "**",
-            "!**/assets"
-        ]
+        "includes": ["**", "!**/assets"]
     },
     "formatter": {
         "enabled": true,
