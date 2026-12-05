@@ -1,18 +1,21 @@
 # 发布流水线（npm OIDC 可信发布，五包 monorepo）
 #
-# 形态：detect → prepare → publish 三 job（骨架与 Adapter-Koishi 同款，差异在多包）。
+# 形态：detect → prepare → publish → sync-version（骨架与 Adapter-Koishi 同款，差异在多包）。
 #
 # 本仓是 pnpm workspace 五包（redarchive / redmusic / redposter / redpropaganda /
-# redquote），版本号在本地 `pnpm version-packages` 消费 changeset 后随提交进 main
-# （changelog: false，消费只改版本字段）。要不要发只取决于 registry 上有没有各包
-# package.json 里的版本：任一包未发布 → 构建全部 → 逐包发布（已发布的自动跳过，
-# 重跑天然幂等）。
+# redquote）。推送带 `.changeset/*.md` 的提交到 main 后，CI 会自动运行
+# `pnpm version-packages` 消费 changeset（changelog: false，只改版本字段），
+# 并在 publish 审批通过且发包成功后，由 sync-version job 将版本号变更回写到 main。
+# 同时仍支持本地提前消费 changeset：只要任一包 package.json 里的版本尚未在
+# registry 发布，也会触发构建与发布（已发布的自动跳过，重跑天然幂等）。
 #
-#   detect   查 registry：任一包版本未发布 → publish=true（约 30 秒）
-#   prepare  install → 构建（root tsdown -W）→ check → test → 打包 artifact
-#            （contents: read，**无** id-token）
-#   publish  解包 artifact → 改写 workspace 协议 → 逐包 npm publish
-#            （id-token: write + environment 审批，**无** contents 写权限）
+#   detect        查 pending changeset 与 registry：有待消费 changeset 或任一包版本未发布 → publish=true
+#   prepare       install →（若有）pnpm version-packages → 构建（root tsdown -W）→ check → test → 打包 artifact
+#                 （contents: read，**无** id-token / contents: write）
+#   publish       解包 artifact → 改写 workspace 协议 → 逐包 npm publish
+#                 （id-token: write + environment 审批，**无** contents 写权限）
+#   sync-version  publish 成功后将 prepare 生成的 version patch 回写到 main
+#                 （contents: write，仅在有消费 changeset 且 publish 成功时运行）
 #
 # publish 前必须把 redpropaganda devDependencies 里指向四兄弟包的 workspace:*
 # 改写为真实版本号：npm publish 不改写 workspace 协议，带出去的 manifest 会让
@@ -67,11 +70,12 @@ permissions:
 
 jobs:
     detect:
-        name: detect（registry 比对）
+        name: detect（changeset 与 registry 比对）
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         outputs:
             publish: ${{ steps.check.outputs.publish }}
+            has_changesets: ${{ steps.check.outputs.has_changesets }}
         steps:
             - uses: actions/checkout@v7
 
@@ -79,14 +83,23 @@ jobs:
               with:
                   node-version: 24
 
-            # 不依赖仓库内脚本，直接问 registry：npm view <包>@<版本> 命中 = 已
-            # 发布；E404 = 未发布；其它错误（网络/鉴权）必须显式失败，不能当成
-            # 「未发布」去重发。
+            # 先查是否存在 pending changeset（.changeset/*.md，排除 README.md），
+            # 再问 registry：npm view <包>@<版本> 命中 = 已发布；E404 = 未发布；
+            # 其它错误（网络/鉴权）必须显式失败，不能当成「未发布」去重发。
             - id: check
-              name: 五包版本是否都已发布
+              name: 检查 pending changeset 与五包发布状态
               run: |
                   set -euo pipefail
+                  shopt -s nullglob
+                  has_changesets=false
                   publish=false
+                  for f in .changeset/*.md; do
+                      if [ "$(basename "$f")" != "README.md" ]; then
+                          echo "[release] 发现待消费 changeset: $f"
+                          has_changesets=true
+                          publish=true
+                      fi
+                  done
                   for manifest in packages/*/package.json; do
                       pkg=$(node -p "require('./$manifest').name")
                       version=$(node -p "require('./$manifest').version")
@@ -101,6 +114,7 @@ jobs:
                           exit 1
                       fi
                   done
+                  echo "has_changesets=$has_changesets" >> "$GITHUB_OUTPUT"
                   echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
     prepare:
@@ -126,6 +140,12 @@ jobs:
             - name: 安装依赖（frozen-lockfile 锁死供应链）
               run: pnpm install --frozen-lockfile
 
+            - name: 消费 pending changeset 并生成版本补丁
+              if: needs.detect.outputs.has_changesets == 'true'
+              run: |
+                  pnpm version-packages
+                  git diff --binary > "$RUNNER_TEMP/changeset-version.patch"
+
             # root 的 tsdown -W 一遍构建五个包。build 前置于 check：redpropaganda
             # 的 typecheck 依赖兄弟包 lib/*.d.ts（exports 的 types 条件），必须
             # 先构建。
@@ -147,6 +167,13 @@ jobs:
               with:
                   name: release-workspace
                   path: ${{ runner.temp }}/release-workspace.tgz
+                  retention-days: 30
+
+            - uses: actions/upload-artifact@v7
+              if: needs.detect.outputs.has_changesets == 'true'
+              with:
+                  name: changeset-version-patch
+                  path: ${{ runner.temp }}/changeset-version.patch
                   retention-days: 30
 
     publish:
@@ -255,3 +282,39 @@ jobs:
                       echo "[release] 发布 $pkg@$version"
                       (cd "$dir" && npm publish --access public)
                   done
+
+    sync-version:
+        name: sync-version（回写版本号到 main）
+        needs: [detect, publish]
+        if: needs.detect.outputs.has_changesets == 'true' && needs.publish.result == 'success'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: main
+
+            - uses: actions/download-artifact@v8
+              with:
+                  name: changeset-version-patch
+                  path: ${{ runner.temp }}
+
+            - name: 应用版本补丁并提交到 main
+              run: |
+                  set -euo pipefail
+                  if [ ! -s "$RUNNER_TEMP/changeset-version.patch" ]; then
+                      echo "[release] 版本补丁为空，跳过"
+                      exit 0
+                  fi
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git apply --3way "$RUNNER_TEMP/changeset-version.patch"
+                  if git diff --quiet && git diff --cached --quiet; then
+                      echo "[release] 无版本号变更需要提交"
+                      exit 0
+                  fi
+                  git add -A
+                  git commit -m "chore: 消费 changeset 并同步版本号"
+                  git push origin main
